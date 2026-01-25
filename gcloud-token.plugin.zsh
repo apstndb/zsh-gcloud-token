@@ -18,6 +18,11 @@ _GCLOUD_TOKEN_LOCK_FILE="$_GCLOUD_TOKEN_CACHE_FILE.lock"
 : ${GCLOUD_TOKEN_LOADING_FORMAT:="..."}
 : ${GCLOUD_TOKEN_VALID_FORMAT:="token_expiry: {{expiry}} remains: {{remains}}"}
 : ${GCLOUD_TOKEN_DATE_FORMAT:="%Y-%m-%dT%H:%M:%S%z"}
+: ${GCLOUD_TOKEN_COLOR_NORMAL:="%F{green}"}
+: ${GCLOUD_TOKEN_COLOR_WARNING:="%F{yellow}"}
+: ${GCLOUD_TOKEN_COLOR_CRITICAL:="%F{red}"}
+: ${GCLOUD_TOKEN_WARNING_THRESHOLD:=1200} # 20 minutes
+: ${GCLOUD_TOKEN_CRITICAL_THRESHOLD:=300} # 5 minutes
 
 # --- Formatting ---
 
@@ -36,11 +41,25 @@ function _gcloud_token_update_prompt_var() {
     elif (( _GCLOUD_TOKEN_EXPIRY_EPOCH <= EPOCHSECONDS )); then
         GCLOUD_TOKEN_INFO="$GCLOUD_TOKEN_EXPIRED_FORMAT"
     else
-        local expiry_fmt duration
+        local remains=$(( _GCLOUD_TOKEN_EXPIRY_EPOCH - EPOCHSECONDS ))
+        local expiry_fmt duration color
+
+        if (( remains < GCLOUD_TOKEN_CRITICAL_THRESHOLD )); then
+            color="$GCLOUD_TOKEN_COLOR_CRITICAL"
+        elif (( remains < GCLOUD_TOKEN_WARNING_THRESHOLD )); then
+            color="$GCLOUD_TOKEN_COLOR_WARNING"
+        else
+            color="$GCLOUD_TOKEN_COLOR_NORMAL"
+        fi
+
         strftime -s expiry_fmt "$GCLOUD_TOKEN_DATE_FORMAT" $_GCLOUD_TOKEN_EXPIRY_EPOCH
-        duration=$(_gcloud_token_format_duration $(( _GCLOUD_TOKEN_EXPIRY_EPOCH - EPOCHSECONDS )))
+        duration=$(_gcloud_token_format_duration $remains)
+        
+        # Apply color only to the duration part
+        local colored_duration="${color}${duration}%f"
+        
         GCLOUD_TOKEN_INFO="${GCLOUD_TOKEN_VALID_FORMAT//\{\{expiry\}\}/$expiry_fmt}"
-        GCLOUD_TOKEN_INFO="${GCLOUD_TOKEN_INFO//\{\{remains\}\}/$duration}"
+        GCLOUD_TOKEN_INFO="${GCLOUD_TOKEN_INFO//\{\{remains\}\}/$colored_duration}"
     fi
 }
 

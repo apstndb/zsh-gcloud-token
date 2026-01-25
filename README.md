@@ -43,6 +43,12 @@ You can customize the output by setting these variables in your `.zshrc`:
 - `GCLOUD_TOKEN_EXPIRED_FORMAT`: Default is `"expired"`.
 - `GCLOUD_TOKEN_LOADING_FORMAT`: Default is `"..."`.
 - `GCLOUD_TOKEN_DATE_FORMAT`: Default is `"%Y-%m-%dT%H:%M:%S%z"`. Uses `strftime` format.
+- `GCLOUD_TOKEN_COLOR_NORMAL`: Color for valid token (default: `%F{green}`).
+- `GCLOUD_TOKEN_COLOR_WARNING`: Color when warning threshold reached (default: `%F{yellow}`).
+- `GCLOUD_TOKEN_COLOR_CRITICAL`: Color when critical threshold reached (default: `%F{red}`).
+- `GCLOUD_TOKEN_WARNING_THRESHOLD`: Seconds before expiry to switch to warning color (default: `1200` i.e. 20 mins).
+- `GCLOUD_TOKEN_CRITICAL_THRESHOLD`: Seconds before expiry to switch to critical color (default: `300` i.e. 5 mins).
+
 
 ## Limitations
 
