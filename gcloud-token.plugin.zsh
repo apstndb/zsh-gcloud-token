@@ -83,6 +83,7 @@ function refresh_gcloud_token() {
 
     if [[ ! -f "$_GCLOUD_TOKEN_CACHE_FILE" ]] || (( EPOCHSECONDS - last_update > 300 )); then
         if (( EPOCHSECONDS - last_lock > 30 )); then
+            [[ -d "$_GCLOUD_TOKEN_CACHE_DIR" ]] || mkdir -p "$_GCLOUD_TOKEN_CACHE_DIR"
             touch "$_GCLOUD_TOKEN_LOCK_FILE"
             ( _gcloud_token_refresh_sync; rm -f "$_GCLOUD_TOKEN_LOCK_FILE" ) &!
         fi
