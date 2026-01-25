@@ -1,6 +1,6 @@
 # zsh-gcloud-token
 
-Zsh plugin to track and display Google Cloud access token expiration in your prompt.
+Zsh plugin to track and display gcloud CLI access token expiration in your prompt.
 
 ## Features
 
