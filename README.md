@@ -42,6 +42,7 @@ You can customize the output by setting these variables in your `.zshrc`:
 - `GCLOUD_TOKEN_VALID_FORMAT`: Default is `"token_expiry: {{expiry}} remains: {{remains}}"`.
 - `GCLOUD_TOKEN_EXPIRED_FORMAT`: Default is `"expired"`.
 - `GCLOUD_TOKEN_LOADING_FORMAT`: Default is `"..."`.
+- `GCLOUD_TOKEN_DATE_FORMAT`: Default is `"%Y-%m-%dT%H:%M:%S%z"`. Uses `strftime` format.
 
 ## Limitations
 

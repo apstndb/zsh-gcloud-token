@@ -17,6 +17,7 @@ _GCLOUD_TOKEN_LOCK_FILE="$_GCLOUD_TOKEN_CACHE_FILE.lock"
 : ${GCLOUD_TOKEN_EXPIRED_FORMAT:="expired"}
 : ${GCLOUD_TOKEN_LOADING_FORMAT:="..."}
 : ${GCLOUD_TOKEN_VALID_FORMAT:="token_expiry: {{expiry}} remains: {{remains}}"}
+: ${GCLOUD_TOKEN_DATE_FORMAT:="%Y-%m-%dT%H:%M:%S%z"}
 
 # --- Formatting ---
 
@@ -36,7 +37,7 @@ function _gcloud_token_update_prompt_var() {
         GCLOUD_TOKEN_INFO="$GCLOUD_TOKEN_EXPIRED_FORMAT"
     else
         local expiry_fmt duration
-        strftime -s expiry_fmt "%Y-%m-%dT%H:%M:%S%z" $_GCLOUD_TOKEN_EXPIRY_EPOCH
+        strftime -s expiry_fmt "$GCLOUD_TOKEN_DATE_FORMAT" $_GCLOUD_TOKEN_EXPIRY_EPOCH
         duration=$(_gcloud_token_format_duration $(( _GCLOUD_TOKEN_EXPIRY_EPOCH - EPOCHSECONDS )))
         GCLOUD_TOKEN_INFO="${GCLOUD_TOKEN_VALID_FORMAT//\{\{expiry\}\}/$expiry_fmt}"
         GCLOUD_TOKEN_INFO="${GCLOUD_TOKEN_INFO//\{\{remains\}\}/$duration}"
