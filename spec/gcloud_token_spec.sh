@@ -58,10 +58,69 @@ Describe 'gcloud-token.plugin.zsh'
     End
   End
 
+  Describe '_gcloud_token_refresh_sync'
+    command() {
+      if [[ "$1" == gcloud ]]; then
+        print -r -- "$mock_expiry"
+        return "$mock_status"
+      fi
+      builtin command "$@"
+    }
+
+    seed_expiry_cache() {
+      _GCLOUD_TOKEN_CACHE_DIR="$SHELLSPEC_TMPBASE/refresh-cache"
+      _GCLOUD_TOKEN_CACHE_FILE="$_GCLOUD_TOKEN_CACHE_DIR/expiry"
+      mkdir -p "$_GCLOUD_TOKEN_CACHE_DIR"
+      cached_expiry=$((EPOCHSECONDS + 3600))
+      _GCLOUD_TOKEN_EXPIRY_EPOCH=$cached_expiry
+      print -r -- "$cached_expiry" > "$_GCLOUD_TOKEN_CACHE_FILE"
+      mock_expiry=
+      mock_status=0
+    }
+    BeforeEach 'seed_expiry_cache'
+
+    It 'keeps the cached expiry after a failed background lookup'
+      mock_status=17
+      When call _gcloud_token_refresh_sync
+      The status should be failure
+      The variable _GCLOUD_TOKEN_EXPIRY_EPOCH should equal "$cached_expiry"
+      The contents of file "$_GCLOUD_TOKEN_CACHE_FILE" should equal "$cached_expiry"
+    End
+
+    It 'keeps the cached expiry when a background lookup returns an invalid value'
+      mock_expiry=invalid
+      When call _gcloud_token_refresh_sync
+      The status should be failure
+      The contents of file "$_GCLOUD_TOKEN_CACHE_FILE" should equal "$cached_expiry"
+    End
+
+    It 'clears the cached expiry after a successful lookup with no token'
+      When call _gcloud_token_refresh_sync
+      The status should be success
+      The contents of file "$_GCLOUD_TOKEN_CACHE_FILE" should equal 0
+    End
+
+    It 'stores the new expiry after a successful lookup'
+      mock_expiry=$((cached_expiry + 600))
+      When call _gcloud_token_refresh_sync
+      The status should be success
+      The variable _GCLOUD_TOKEN_EXPIRY_EPOCH should equal "$mock_expiry"
+      The contents of file "$_GCLOUD_TOKEN_CACHE_FILE" should equal "$mock_expiry"
+    End
+
+    It 'clears a previous account expiry when explicit refresh fails'
+      mock_status=17
+      When call _gcloud_token_refresh_sync invalidate-on-failure
+      The status should be success
+      The contents of file "$_GCLOUD_TOKEN_CACHE_FILE" should equal 0
+      The variable GCLOUD_TOKEN_INFO should equal "$GCLOUD_TOKEN_EXPIRED_FORMAT"
+    End
+  End
+
   Describe 'gcloud wrapper'
     # Mocking the internal refresh function to verify it gets called
     _gcloud_token_refresh_sync() {
-      echo "refresh_called"
+      echo "refresh_called $*"
     }
     # Mocking the actual gcloud command
     command() {
@@ -72,7 +131,7 @@ Describe 'gcloud-token.plugin.zsh'
 
     It 'triggers refresh on auth login'
       When call gcloud auth login
-      The output should include "refresh_called"
+      The output should include "refresh_called invalidate-on-failure"
     End
 
     It 'triggers refresh on config set account'

@@ -82,7 +82,12 @@ function _gcloud_token_load_cache() {
 
 function _gcloud_token_refresh_sync() {
     local expiry
-    expiry=$(command gcloud config config-helper --format="value(credential.token_expiry.date('%s').float(0,f))" 2> /dev/null)
+    if ! expiry=$(command gcloud config config-helper --format="value(credential.token_expiry.date('%s').float(0,f))" 2> /dev/null) ||
+        [[ -n "$expiry" && "$expiry" != <-> ]]; then
+        # An explicit account or configuration change can invalidate the cached expiry.
+        [[ "${1:-}" == invalidate-on-failure ]] || return 1
+        expiry=
+    fi
     _GCLOUD_TOKEN_EXPIRY_EPOCH=${expiry:-0}
     [[ -d "$_GCLOUD_TOKEN_CACHE_DIR" ]] || mkdir -p "$_GCLOUD_TOKEN_CACHE_DIR"
     echo "$_GCLOUD_TOKEN_EXPIRY_EPOCH" > "$_GCLOUD_TOKEN_CACHE_FILE.tmp"
@@ -105,7 +110,8 @@ function refresh_gcloud_token() {
         if (( EPOCHSECONDS - last_lock > 30 )); then
             [[ -d "$_GCLOUD_TOKEN_CACHE_DIR" ]] || mkdir -p "$_GCLOUD_TOKEN_CACHE_DIR"
             touch "$_GCLOUD_TOKEN_LOCK_FILE"
-            ( _gcloud_token_refresh_sync; rm -f "$_GCLOUD_TOKEN_LOCK_FILE" ) &!
+            # On failure, keep the lock for the retry delay above.
+            ( _gcloud_token_refresh_sync && rm -f "$_GCLOUD_TOKEN_LOCK_FILE" ) &!
         fi
     fi
 }
@@ -117,7 +123,7 @@ function gcloud() {
     if [[ "$args" =~ "[[:space:]]auth[[:space:]]" ]] || \
        [[ "$args" =~ "[[:space:]]config[[:space:]]+set[[:space:]]+account[[:space:]]" ]] || \
        [[ "$args" =~ "[[:space:]]config[[:space:]]+configurations[[:space:]]+activate[[:space:]]" ]]; then
-        _gcloud_token_refresh_sync
+        _gcloud_token_refresh_sync invalidate-on-failure
     fi
     return $ret
 }
